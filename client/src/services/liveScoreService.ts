@@ -60,7 +60,7 @@ const WEEK_11_HOME_SPREADS: Record<string, number> = {
 // score straight-up.
 const WEEK_12_HOME_SPREADS: Record<string, number> = {
   'PHI@DAL': -8.5,
-  'NYG@IND': -6.5,
+  'NYG@IND': 6.5,
   'ATL@MIN': -7.5,
   'BAL@HOU': -6.5,
   'TEN@JAX': -14.5,
