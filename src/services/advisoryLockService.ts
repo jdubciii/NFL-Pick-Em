@@ -50,7 +50,10 @@ export async function tryAcquireAdvisoryLock(
     `;
     return Boolean(rows?.[0]?.acquired);
   } catch (err) {
-    console.warn('[AdvisoryLock] Error acquiring advisory lock, failing closed:', err);
-    return false;
+    // Fail open: a lock-query error (e.g. pooler quirks) must not silently
+    // stop live score sync forever. Single-instance deployment plus the
+    // in-process overlap guard make proceeding safe.
+    console.warn('[AdvisoryLock] Error acquiring advisory lock, proceeding without it:', err);
+    return true;
   }
 }
