@@ -17,16 +17,20 @@ export const NFL_ADVISORY_LOCK_OBJ_ID = 1016;
  */
 export function isBackgroundJobsEnabled(envVal?: string): boolean {
   const raw = envVal !== undefined ? envVal : process.env.BACKGROUND_JOBS_ENABLED;
-  if (raw === undefined || raw === '' || raw === 'false') {
-    return false;
-  }
-  if (raw === 'true') {
+  // Live score sync is core league function: default ON. Only an explicit
+  // false/0/no/off disables it. Parsing tolerates quotes, spaces, and case
+  // so a dashboard value like '"true"' cannot silently kill live scores.
+  if (raw === undefined) {
     return true;
   }
-  console.warn(
-    `[BackgroundJobs] Warning: Invalid BACKGROUND_JOBS_ENABLED value "${raw}". Expected "true" or "false". Defaulting to disabled.`
-  );
-  return false;
+  const normalized = String(raw).trim().replace(/^["']|["']$/g, '').trim().toLowerCase();
+  if (normalized === '' ) {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0' || normalized === 'no' || normalized === 'off') {
+    return false;
+  }
+  return true;
 }
 
 /**

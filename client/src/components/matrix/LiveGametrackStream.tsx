@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { fetchLiveNFLScores, processLiveScoreUpdate, LiveGame } from '../../services/liveScoreService';
 import { getCurrentNFLWeek } from '../../services/nflCalendarService';
+import { supabase } from '../../lib/supabase';
 
 export interface LiveGameflowCardData {
   gameId: string;
@@ -65,21 +66,57 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
   weekNumber = getCurrentNFLWeek()
 }) => {
   const [liveGames, setLiveGames] = useState<LiveGame[]>([]);
+  const [dbGames, setDbGames] = useState<LiveGameflowCardData[]>([]);
 
   useEffect(() => {
     let isMounted = true;
-    fetchLiveNFLScores(weekNumber).then((data) => {
-      if (isMounted) {
-        setLiveGames((prev) => processLiveScoreUpdate(prev, data));
-      }
-    });
 
-    const interval = setInterval(() => {
+    const loadEspn = () => {
       fetchLiveNFLScores(weekNumber).then((data) => {
         if (isMounted) {
           setLiveGames((prev) => processLiveScoreUpdate(prev, data));
         }
-      });
+      }).catch(() => {});
+    };
+
+    // Fallback: if the direct ESPN fetch comes back empty (seen Dec 6, 2026),
+    // show the persisted games table, which the backend poller keeps live.
+    const loadDbFallback = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('games')
+          .select('external_game_id, home_team_id, away_team_id, status, home_score, away_score, kickoff_time')
+          .eq('season', 2026)
+          .eq('season_type', 2)
+          .eq('week', weekNumber)
+          .order('kickoff_time', { ascending: true });
+        if (!isMounted || error || !Array.isArray(data)) return;
+        const mapped: LiveGameflowCardData[] = data
+          .filter((g: any) => g.status === 'IN_PROGRESS' || g.status === 'FINAL')
+          .map((g: any) => ({
+            gameId: String(g.external_game_id),
+            awayTeam: g.away_team_id,
+            homeTeam: g.home_team_id,
+            awayScore: g.away_score ?? 0,
+            homeScore: g.home_score ?? 0,
+            spread: 0,
+            quarter: g.status === 'FINAL' ? 'FINAL' : 'LIVE',
+            timeRemaining: '',
+            possession: '',
+            downAndDistance: '',
+            yardLine: 50,
+            isFinal: g.status === 'FINAL',
+          }));
+        setDbGames(mapped);
+      } catch (_) {}
+    };
+
+    loadEspn();
+    loadDbFallback();
+
+    const interval = setInterval(() => {
+      loadEspn();
+      loadDbFallback();
     }, 30000);
 
     return () => {
@@ -89,7 +126,11 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
   }, [weekNumber]);
 
   const activeGames: (LiveGame | LiveGameflowCardData)[] =
-    propGames && propGames.length > 0 ? propGames : liveGames;
+    liveGames.length > 0
+      ? liveGames
+      : propGames && propGames.length > 0
+        ? propGames
+        : dbGames;
   const sortedGames = sortGametrackGames(activeGames);
 
   const allFinal =
