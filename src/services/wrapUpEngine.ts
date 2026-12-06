@@ -58,9 +58,19 @@ const WEEK_12_HOME_SPREADS: Record<string, number> = {
   'NO@CIN': -10.5,
 };
 
+// Jack's supplied Week 13 lines. The number is the home team's spread.
+// Sheet (Dec 6, 2026): Giants +6.5, Browns +7.5, Chargers +6.5.
+// Chiefs vs Rams, Lions vs Falcons, Packers vs Saints, Jaguars vs Bears,
+// and Commanders vs Titans have no spread printed, so they score straight-up.
+const WEEK_13_HOME_SPREADS: Record<string, number> = {
+  'SF@NYG': 6.5,
+  'CIN@CLE': 7.5,
+  'LAC@TB': -6.5,
+};
+
 export function getApprovedHomeSpreadForWrapUp(weekNumber: number, awayTeam: string, homeTeam: string, season: number): number | null {
   if (season !== 2026) return null;
-  const spreads = weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
+  const spreads = weekNumber === 13 ? WEEK_13_HOME_SPREADS : weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
   if (!spreads) return null;
   return spreads[`${normalizeTeamCode(awayTeam)}@${normalizeTeamCode(homeTeam)}`] ?? null;
 }
