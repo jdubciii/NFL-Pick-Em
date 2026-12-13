@@ -241,7 +241,7 @@ export function calculateProvisionalStandings(
     // Rank 1: "SAFE HAVEN" (0 shots)
     // Ranks 2–6: "DANGER ZONE" (1 shot exposure)
     // Ranks 7–9: "THE DROP" (2 shots exposure)
-    // Rank 10: "THE PIT" (2.5 shots / Dead Place Monarch provisional)
+    // Rank 10: "THE PIT" (3 shots / Dead Place Monarch provisional)
     let tier: ProvisionalStandingEntry['tier'] = 'DANGER_ZONE';
     if (rank === 1) {
       tier = 'SAFE_HAVEN';
@@ -265,7 +265,7 @@ export function calculateProvisionalStandings(
     } else if (tier === 'THE_DROP') {
       projectedPenalty = 2;
     } else if (tier === 'PIT') {
-      projectedPenalty = 2.5;
+      projectedPenalty = 3;
     }
 
     // 2. Deterministic point gap status text (eliminating fake percentages)

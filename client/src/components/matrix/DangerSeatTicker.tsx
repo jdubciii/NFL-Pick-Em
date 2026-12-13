@@ -25,7 +25,7 @@ export const DangerSeatTicker: React.FC<DangerSeatTickerProps> = ({
         </div>
       </div>
       <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-rose-900 border border-rose-400 text-white shrink-0">
-        2.5 Shots
+        3 Shots
       </span>
     </div>
   );

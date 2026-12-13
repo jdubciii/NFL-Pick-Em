@@ -76,7 +76,7 @@ export function resolveTiebreakerGame(games: any[], gameTargetSetting?: string):
  *   or `null` if no prediction was submitted or tiebreaker was not offered.
  *   NEVER fabricated as 0 for missing or uncalculated predictions.
  * - penaltyAssigned: Under Phase 41 / P41-TIEBREAKER-CONTRACT-2026-10-17-01, penalties follow
- *   the ratified schedule (2.50 shots for Dead Place Monarchs, 0.00 if Safe Haven / entire field tied first).
+ *   the ratified schedule (3.00 shots for Dead Place Monarchs, 0.00 if Safe Haven / entire field tied first).
  *   Returns a Prisma.Decimal representing the assigned dead-place penalty when applied is true,
  *   or undefined when applied is false.
  */

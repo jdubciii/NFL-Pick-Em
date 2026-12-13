@@ -77,6 +77,14 @@ const WEEK_13_HOME_SPREADS: Record<string, number> = {
   'LAC@TB': -6.5,
 };
 
+// Jack's supplied Week 14 lines. The number is the home team's spread.
+// Sheet (Dec 12, 2026): Titans +9.5 at Lions, Dolphins +15.5 vs Bears.
+// All other Week 14 games have no spread printed, so they score straight-up.
+const WEEK_14_HOME_SPREADS: Record<string, number> = {
+  'TEN@DET': -9.5,
+  'CHI@MIA': 15.5,
+};
+
 function normalizeSpreadTeamCode(code: string): string {
   const value = String(code || '').trim().toUpperCase();
   return value === 'JAC' ? 'JAX' : value === 'WSH' ? 'WAS' : value;
@@ -162,8 +170,24 @@ export function getJackWeek13SpreadLine(weekNumber: number, awayCode: string, ho
     : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
 }
 
+export function getJackWeek14HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
+  if (weekNumber !== 14 || seasonYear !== 2026) return null;
+  return WEEK_14_HOME_SPREADS[`${normalizeSpreadTeamCode(awayCode)}@${normalizeSpreadTeamCode(homeCode)}`] ?? null;
+}
+
+export function getJackWeek14SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
+  const homeSpread = getJackWeek14HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
+  if (homeSpread === null) return null;
+  const home = normalizeSpreadTeamCode(homeCode);
+  const away = normalizeSpreadTeamCode(awayCode);
+  return homeSpread > 0
+    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
+    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+}
+
 export function getJackApprovedHomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
-  return getJackWeek13HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
+  return getJackWeek14HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
+    ?? getJackWeek13HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek12HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek11HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek10HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
@@ -172,7 +196,8 @@ export function getJackApprovedHomeSpread(weekNumber: number, awayCode: string, 
 }
 
 export function getJackApprovedSpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
-  return getJackWeek13SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
+  return getJackWeek14SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
+    ?? getJackWeek13SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek12SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek11SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek10SpreadLine(weekNumber, awayCode, homeCode, seasonYear)
