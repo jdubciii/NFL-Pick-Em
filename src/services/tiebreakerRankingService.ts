@@ -18,11 +18,11 @@
  *    - Place 1: 0 shots (Safe Haven)
  *    - Place 2–6: 1 shot
  *    - Place 7–9: 2 shots
- *    - Place 10 / Dead Place: 2.5 shots
+ *    - Place 10 / Dead Place: 3 shots
  *    Ties:
  *    - Shared first: everyone at that rank gets Safe Haven and 0 shots.
  *    - Shared non-bottom rank: each gets the charge for that shared rank.
- *    - Shared last below first: all joint Dead Place Monarchs receive 2.5 shots each.
+ *    - Shared last below first: all joint Dead Place Monarchs receive 3 shots each.
  *    - Entire eligible field tied first: all owe 0 shots and there is no distinct Dead Place Monarch.
  *    - No dividing or averaging tied charges.
  */
@@ -245,8 +245,8 @@ export function calculateRankingsAndPenalties(
       isSafeHaven = false;
       isDeadPlace = false;
     } else if (item.rank >= 10) {
-      // Rank 10 / Dead Place: 2.5 shots (Dead Place Monarch)
-      shots = 2.5;
+      // Rank 10 / Dead Place: 3 shots (Dead Place Monarch, changed Dec 12, 2026)
+      shots = 3;
       isSafeHaven = false;
       isDeadPlace = true;
     }

@@ -105,7 +105,7 @@ export function evaluateFailureToAppear(
  * - Rank 1: 0.00 Shots (Safe Haven)
  * - Rank 2-6: 1.00 Shot (Danger Zone - Tier 1)
  * - Rank 7-9: 2.00 Shots (Danger Zone - Tier 2 / High Risk)
- * - Rank 10: 2.50 Shots (The Pit / Dead Place Monarch)
+ * - Rank 10: 3.00 Shots (The Pit / Dead Place Monarch)
  */
 export function buildSettledLadderTiers(
   standings: Array<{
@@ -146,7 +146,7 @@ export function buildSettledLadderTiers(
       fsmDisplayStatus = 'Settled';
     } else {
       tier = 'PIT';
-      tierLabel = '2.50 Shots (Dead Place)';
+      tierLabel = '3.00 Shots (Dead Place)';
       shots = deadPlaceDebt;
       fsmStatus = deadPlaceStatus;
       fsmDisplayStatus =

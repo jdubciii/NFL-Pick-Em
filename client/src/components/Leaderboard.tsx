@@ -231,7 +231,7 @@ export const Leaderboard: React.FC = () => {
                 {weeklyLoser ? formatDisplayName(weeklyLoser.email) : 'None yet'}
               </div>
               <div className="text-xs text-rose-400/80 font-bold mt-0.5">
-                {weeklyLoser ? `${Math.round(weeklyLoser.total_points)} Points (2.5 Shots Due)` : 'All tied'}
+                {weeklyLoser ? `${Math.round(weeklyLoser.total_points)} Points (3 Shots Due)` : 'All tied'}
               </div>
             </div>
           </div>
@@ -319,7 +319,7 @@ export const Leaderboard: React.FC = () => {
                             {isLoser && (
                               <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse shadow-sm shadow-rose-500/20">
                                 <span>🚨</span>
-                                <span>2.5 SHOTS DUE</span>
+                                <span>3 SHOTS DUE</span>
                               </span>
                             )}
                           </div>

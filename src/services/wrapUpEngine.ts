@@ -68,9 +68,16 @@ const WEEK_13_HOME_SPREADS: Record<string, number> = {
   'LAC@TB': -6.5,
 };
 
+// Jack's supplied Week 14 lines. The number is the home team's spread.
+// Sheet (Dec 12, 2026): Titans +9.5 at Lions, Dolphins +15.5 vs Bears.
+const WEEK_14_HOME_SPREADS: Record<string, number> = {
+  'TEN@DET': -9.5,
+  'CHI@MIA': 15.5,
+};
+
 export function getApprovedHomeSpreadForWrapUp(weekNumber: number, awayTeam: string, homeTeam: string, season: number): number | null {
   if (season !== 2026) return null;
-  const spreads = weekNumber === 13 ? WEEK_13_HOME_SPREADS : weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
+  const spreads = weekNumber === 14 ? WEEK_14_HOME_SPREADS : weekNumber === 13 ? WEEK_13_HOME_SPREADS : weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
   if (!spreads) return null;
   return spreads[`${normalizeTeamCode(awayTeam)}@${normalizeTeamCode(homeTeam)}`] ?? null;
 }
