@@ -45,8 +45,13 @@ export async function tryAcquireAdvisoryLock(
   objId: number = NFL_ADVISORY_LOCK_OBJ_ID
 ): Promise<boolean> {
   try {
+    // pg_try_advisory_xact_lock takes a single bigint key. The two-int
+    // form exists only for the session-level pg_try_advisory_lock, and
+    // calling the xact variant with two args errors and aborts the whole
+    // transaction, which silently killed every daemon tick. Combine the
+    // class and object ids into one bigint key.
     const rows = await tx.$queryRaw<Array<{ acquired: boolean }>>`
-      SELECT pg_try_advisory_xact_lock(${classId}, ${objId}) AS acquired;
+      SELECT pg_try_advisory_xact_lock((${classId}::bigint << 32) | ${objId}::bigint) AS acquired;
     `;
     return Boolean(rows?.[0]?.acquired);
   } catch (err) {
