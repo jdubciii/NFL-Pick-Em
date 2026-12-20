@@ -9,12 +9,12 @@ export interface LiveGameflowCardData {
   homeTeam: string;
   awayScore: number;
   homeScore: number;
-  spread: number;
+  spread: number | null;
   quarter: string;
   timeRemaining: string;
   possession: string;
   downAndDistance: string;
-  yardLine: number; // <= 20 is red zone
+  yardLine: number | null; // <= 20 is red zone
   isFinal: boolean;
 }
 
@@ -99,12 +99,12 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
             homeTeam: g.home_team_id,
             awayScore: g.away_score ?? 0,
             homeScore: g.home_score ?? 0,
-            spread: 0,
+            spread: null,
             quarter: g.status === 'FINAL' ? 'FINAL' : 'LIVE',
             timeRemaining: '',
             possession: '',
             downAndDistance: '',
-            yardLine: 50,
+            yardLine: null,
             isFinal: g.status === 'FINAL',
           }));
         setDbGames(mapped);
@@ -212,9 +212,10 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
           espnGame.clock === 'HALFTIME' ||
           espnGame.periodLabel === 'HALF'
         );
+        const cardData = item as LiveGameflowCardData;
         const isRedZone = isEspnGame
           ? Boolean(espnGame.isRedZone)
-          : (item as LiveGameflowCardData).yardLine <= 20 && !isFinal;
+          : cardData.yardLine !== null && cardData.yardLine <= 20 && !isFinal;
         const timeHeader = isEspnGame
           ? isFinal
             ? 'FINAL'
@@ -225,10 +226,24 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
             : `${(espnGame.period && espnGame.period >= 5) ? 'OT' : (espnGame.periodLabel || (espnGame.period ? `Q${espnGame.period}` : 'LIVE'))} - ${espnGame.displayClock || espnGame.clock || ''}`
           : isFinal
           ? 'FINAL'
-          : `${(item as LiveGameflowCardData).quarter === 'Q5' || (item as LiveGameflowCardData).quarter === '5' ? 'OT' : (item as LiveGameflowCardData).quarter} - ${(item as LiveGameflowCardData).timeRemaining}`;
+          : `${cardData.quarter === 'Q5' || cardData.quarter === '5' ? 'OT' : cardData.quarter} - ${cardData.timeRemaining}`;
+        const trimmedPossession = isEspnGame ? '' : cardData.possession.trim();
+        const trimmedDownAndDistance = isEspnGame ? '' : cardData.downAndDistance.trim();
+        const hasRealSituation = !isEspnGame && (trimmedPossession.length > 0 || trimmedDownAndDistance.length > 0);
         const situation = isEspnGame
           ? espnGame.downDistanceText
-          : `${(item as LiveGameflowCardData).possession} ball: ${(item as LiveGameflowCardData).downAndDistance} (Ball on ${(item as LiveGameflowCardData).yardLine} YD)`;
+          : hasRealSituation
+          ? [
+              trimmedPossession && trimmedDownAndDistance
+                ? `${trimmedPossession} ball: ${trimmedDownAndDistance}`
+                : trimmedPossession
+                ? `${trimmedPossession} ball`
+                : trimmedDownAndDistance,
+              cardData.yardLine !== null ? `(Ball on ${cardData.yardLine} YD)` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : '';
 
         return (
           <div
@@ -301,11 +316,11 @@ export const LiveGametrackStream: React.FC<LiveGametrackStreamProps> = ({
                     <span className="text-[10px]">↗</span>
                   </a>
                 ) : null
-              ) : (
+              ) : typeof cardData.spread === 'number' && Number.isFinite(cardData.spread) ? (
                 <span className="text-xs text-cyan-400 font-bold">
-                  Line: {(item as LiveGameflowCardData).spread > 0 ? `+${(item as LiveGameflowCardData).spread}` : (item as LiveGameflowCardData).spread}
+                  Line: {cardData.spread > 0 ? `+${cardData.spread}` : cardData.spread}
                 </span>
-              )}
+              ) : null}
             </div>
 
             {isEspnGame && espnGame.favoriteLine ? (

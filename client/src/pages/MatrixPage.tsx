@@ -322,9 +322,62 @@ export const MatrixPage: React.FC = () => {
     return evaluateSlateLockSummary(slateGames, liveGames, poolOffset, clockNow);
   }, [slateGames, liveGames, poolOffset, clockNow]);
 
+  const liveOrFinalWithScoresState = useMemo(() => {
+    let anyInProgress = false;
+    let anyFinal = false;
+    let anyScheduled = false;
+
+    const hasScoreVal = (val: unknown) =>
+      val !== undefined && val !== null && val !== '' && Number.isFinite(Number(val));
+
+    for (const g of liveGames) {
+      const status = String(g.status || '').toUpperCase();
+      const hasScores = hasScoreVal(g.homeTeam?.score) || hasScoreVal(g.awayTeam?.score);
+      if (status === 'IN_PROGRESS' && hasScores) anyInProgress = true;
+      else if (status === 'FINAL' && hasScores) anyFinal = true;
+      else if (status === 'SCHEDULED') anyScheduled = true;
+    }
+
+    for (const g of slateGames as any[]) {
+      const status = String(g?.status || g?.gameStatus || '').toUpperCase();
+      const hasScores =
+        hasScoreVal(g?.homeScore) ||
+        hasScoreVal(g?.home_score) ||
+        hasScoreVal(g?.awayScore) ||
+        hasScoreVal(g?.away_score);
+      if ((status === 'IN_PROGRESS' || status === 'LIVE' || status === 'HALFTIME') && hasScores) {
+        anyInProgress = true;
+      } else if (status === 'FINAL' && hasScores) {
+        anyFinal = true;
+      } else if (status === 'SCHEDULED' || status === 'PRE') {
+        anyScheduled = true;
+      }
+    }
+
+    return {
+      hasLiveOrFinalWithScores: anyInProgress || anyFinal,
+      anyInProgress,
+      allFinalWithScores: !anyInProgress && anyFinal && !anyScheduled,
+    };
+  }, [liveGames, slateGames]);
+
   const allGamesFinal = slateSummary.allGamesFinal;
   const matrixPhase = slateSummary.phaseLabel;
   const allGamesUpcoming = slateSummary.openCount > 0 && !slateSummary.anyStartedOrFinal;
+
+  const headerPhase = isSyncing
+    ? 'SYNCING'
+    : liveOrFinalWithScoresState.hasLiveOrFinalWithScores
+      ? (!hasLoadError && slateSummary.total > 0 && matrixPhase !== 'Status unavailable'
+          ? matrixPhase
+          : liveOrFinalWithScoresState.anyInProgress
+            ? 'Games live'
+            : liveOrFinalWithScoresState.allFinalWithScores
+              ? 'All games final'
+              : 'Week in progress')
+      : hasLoadError
+        ? 'STATUS_UNAVAILABLE'
+        : matrixPhase;
 
   const shouldShowLeverage = hasLoadError || poolPicks.length === 0 || allGamesUpcoming;
 
@@ -427,7 +480,7 @@ export const MatrixPage: React.FC = () => {
       <AppHeader
         poolName="MAIN LEAGUE"
         scope={isSyncing ? 'SYNCING...' : `WEEK ${selectedWeek}`}
-        phase={isSyncing ? 'SYNCING' : hasLoadError ? 'STATUS_UNAVAILABLE' : matrixPhase}
+        phase={headerPhase}
         rightContent={
           isSyncing ? (
             <div className="flex items-center gap-1.5">
@@ -435,34 +488,34 @@ export const MatrixPage: React.FC = () => {
                 SYNCING
               </div>
             </div>
-          ) : hasLoadError ? (
+          ) : (hasLoadError || slateSummary.total === 0) && !liveOrFinalWithScoresState.hasLiveOrFinalWithScores ? (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-800 bg-zinc-900 text-zinc-500">
                 UNAVAILABLE
               </div>
             </div>
-          ) : slateSummary.total === 0 ? (
-            <div className="flex items-center gap-1.5">
-              <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-800 bg-zinc-900 text-zinc-500">
-                UNAVAILABLE
-              </div>
-            </div>
-          ) : slateSummary.allGamesFinal ? (
+          ) : slateSummary.allGamesFinal || (liveOrFinalWithScoresState.allFinalWithScores && (hasLoadError || slateSummary.total === 0)) ? (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-700 bg-zinc-800 text-zinc-400">
                 WEEK {selectedWeek} FINAL
               </div>
             </div>
-          ) : slateSummary.isBadgeOpen ? (
+          ) : !hasLoadError && slateSummary.total > 0 && slateSummary.isBadgeOpen ? (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-cyan-500/30 bg-cyan-500/15 text-cyan-400">
+                {slateSummary.lockBadgeText}
+              </div>
+            </div>
+          ) : !hasLoadError && slateSummary.total > 0 && slateSummary.lockBadgeText !== 'UNAVAILABLE' ? (
+            <div className="flex items-center gap-1.5">
+              <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-700 bg-zinc-800 text-zinc-400">
                 {slateSummary.lockBadgeText}
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-700 bg-zinc-800 text-zinc-400">
-                {slateSummary.lockBadgeText}
+                {liveOrFinalWithScoresState.anyInProgress ? 'GAMES LIVE' : 'IN PROGRESS'}
               </div>
             </div>
           )

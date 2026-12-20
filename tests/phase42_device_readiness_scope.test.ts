@@ -2833,6 +2833,42 @@ describe('P42 — Device Readiness & Scope Correction Contract (P42-DEVICE-READI
         root.unmount();
       });
     });
+
+    it('MatrixPage header does not show UNAVAILABLE when live or final games with scores are present', async () => {
+      const { mockDoc } = setupMockDom();
+      const container = mockDoc.createElement('div');
+      const root = createRoot(container as any);
+
+      // Simulate a slate/members error while ESPN live scores are present with IN_PROGRESS scores
+      setupWallMocks({
+        membersError: new Error('Members query failed'),
+        liveScores: [
+          {
+            id: 'espn-live-1',
+            name: 'KC at BUF',
+            shortName: 'KC @ BUF',
+            awayTeam: { code: 'KC', name: 'Kansas City Chiefs', score: '17' },
+            homeTeam: { code: 'BUF', name: 'Buffalo Bills', score: '14' },
+            status: 'IN_PROGRESS',
+            clock: '05:12',
+            period: 3,
+          },
+        ],
+      });
+
+      await act(async () => {
+        root.render(React.createElement(MatrixPage, null));
+      });
+
+      expect(container.textContent).not.toContain('STATUS_UNAVAILABLE');
+      expect(container.textContent).not.toContain('UNAVAILABLE');
+      expect(container.textContent).toContain('Games live');
+      expect(container.textContent).toContain('GAMES LIVE');
+
+      await act(async () => {
+        root.unmount();
+      });
+    });
   });
 
   describe('P42 R1: WeeklyPicks Settings Readiness, Lock Gating & Retry Contract', () => {
