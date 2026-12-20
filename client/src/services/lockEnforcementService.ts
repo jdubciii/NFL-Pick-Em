@@ -134,7 +134,7 @@ export function evaluateCanonicalGameLock(
   // Apply pool lock offset to stored effective deadline
   const lockTimeMs = deadlineMs - offsetNum * 60 * 1000;
   const lockDeadline = new Date(lockTimeMs);
-  if (nowMs >= lockTimeMs) {
+  if (nowMs >= lockTimeMs || nowMs >= deadlineMs) {
     return {
       state: 'LOCKED',
       isLocked: true,
@@ -259,9 +259,9 @@ export function evaluateSlateLockSummary(
       referenceTime
     );
 
-    if (evalResult.state === 'OPEN') {
+    if (evalResult.state === 'OPEN' && !isKickoffPassed) {
       openCount++;
-    } else if (evalResult.state === 'LOCKED') {
+    } else if (evalResult.state === 'LOCKED' || (evalResult.state === 'OPEN' && isKickoffPassed)) {
       lockedCount++;
     } else {
       unavailableCount++;
