@@ -95,6 +95,14 @@ const WEEK_15_HOME_SPREADS: Record<string, number> = {
   'NO@TB': -6.5,
 };
 
+// Jack's supplied Week 16 lines. The number is the home team's spread.
+const WEEK_16_HOME_SPREADS: Record<string, number> = {
+  'HOU@PHI': 7.5,
+  'CIN@IND': 7.5,
+  'WAS@MIN': -7.5,
+  'ARI@NO': -6.5,
+};
+
 function normalizeSpreadTeamCode(code: string): string {
   const value = String(code || '').trim().toUpperCase();
   return value === 'JAC' ? 'JAX' : value === 'WSH' ? 'WAS' : value;
@@ -210,8 +218,14 @@ export function getJackWeek15SpreadLine(weekNumber: number, awayCode: string, ho
     : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
 }
 
+export function getJackWeek16HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
+  if (weekNumber !== 16 || seasonYear !== 2026) return null;
+  return WEEK_16_HOME_SPREADS[`${normalizeSpreadTeamCode(awayCode)}@${normalizeSpreadTeamCode(homeCode)}`] ?? null;
+}
+
 export function getJackApprovedHomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
-  return getJackWeek15HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
+  return getJackWeek16HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
+    ?? getJackWeek15HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek14HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek13HomeSpread(weekNumber, awayCode, homeCode, seasonYear)
     ?? getJackWeek12HomeSpread(weekNumber, awayCode, homeCode, seasonYear)

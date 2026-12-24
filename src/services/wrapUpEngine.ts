@@ -85,9 +85,17 @@ const WEEK_15_HOME_SPREADS: Record<string, number> = {
   'NO@TB': -6.5,
 };
 
+// Jack's supplied Week 16 lines. The number is the home team's spread.
+const WEEK_16_HOME_SPREADS: Record<string, number> = {
+  'HOU@PHI': 7.5,
+  'CIN@IND': 7.5,
+  'WAS@MIN': -7.5,
+  'ARI@NO': -6.5,
+};
+
 export function getApprovedHomeSpreadForWrapUp(weekNumber: number, awayTeam: string, homeTeam: string, season: number): number | null {
   if (season !== 2026) return null;
-  const spreads = weekNumber === 15 ? WEEK_15_HOME_SPREADS : weekNumber === 14 ? WEEK_14_HOME_SPREADS : weekNumber === 13 ? WEEK_13_HOME_SPREADS : weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
+  const spreads = weekNumber === 16 ? WEEK_16_HOME_SPREADS : weekNumber === 15 ? WEEK_15_HOME_SPREADS : weekNumber === 14 ? WEEK_14_HOME_SPREADS : weekNumber === 13 ? WEEK_13_HOME_SPREADS : weekNumber === 12 ? WEEK_12_HOME_SPREADS : weekNumber === 11 ? WEEK_11_HOME_SPREADS : weekNumber === 8 ? WEEK_8_HOME_SPREADS : weekNumber === 10 ? WEEK_10_HOME_SPREADS : null;
   if (!spreads) return null;
   return spreads[`${normalizeTeamCode(awayTeam)}@${normalizeTeamCode(homeTeam)}`] ?? null;
 }
