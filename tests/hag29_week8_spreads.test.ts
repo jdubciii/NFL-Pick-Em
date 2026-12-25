@@ -124,7 +124,7 @@ describe('HAG-29 Jack Week 8 spread contract', () => {
     const gametrack = renderToStaticMarkup(React.createElement(LiveGametrackStream, {
       games: [liveGame(status)], weekNumber: 8,
     }));
-    expect(gametrack).toContain(`FAV: ${line}`);
+    expect(gametrack).toContain(`Line: ${line}`);
     expect(gametrack).toContain('28');
     expect(gametrack).toContain('espn.com/nfl/game/_/gameId/espn-ten-cin');
   });

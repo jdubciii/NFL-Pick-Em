@@ -17,8 +17,8 @@ import {
 } from '../src/services/wrapUpEngine';
 
 const approved = [
-  { id: '401873057', away: 'JAX', home: 'TEN', homeSpread: 10.5, line: 'TEN +10.5 / JAX -10.5' },
-  { id: '401873054', away: 'BUF', home: 'NYJ', homeSpread: 8.5, line: 'NYJ +8.5 / BUF -8.5' },
+  { id: '401873057', away: 'JAX', home: 'TEN', homeSpread: 10.5, line: 'JAX -10.5 / TEN +10.5' },
+  { id: '401873054', away: 'BUF', home: 'NYJ', homeSpread: 8.5, line: 'BUF -8.5 / NYJ +8.5' },
 ];
 
 const notApproved = [
@@ -92,9 +92,9 @@ describe('Jack-supplied Week 10 display spreads', () => {
     expect(getJackWeek8FavoriteLine(8, 'IND', 'JAX', 2026)).toBe('JAX -10.5');
     expect(getJackWeek9HomeSpread(9, 'JAX', 'BAL', 2026)).toBe(10.5);
     expect(getJackWeek9SpreadLine(9, 'NYJ', 'KC', 2026)).toBe('NYJ +10.5 / KC -10.5');
-    expect(getJackWeek9SpreadLine(9, 'DET', 'MIA', 2026)).toBe('MIA +7.5 / DET -7.5');
+    expect(getJackWeek9SpreadLine(9, 'DET', 'MIA', 2026)).toBe('DET -7.5 / MIA +7.5');
     expect(getJackApprovedHomeSpread(8, 'ARI', 'DAL', 2026)).toBe(-7.5);
-    expect(getJackApprovedSpreadLine(9, 'DET', 'MIA', 2026)).toBe('MIA +7.5 / DET -7.5');
+    expect(getJackApprovedSpreadLine(9, 'DET', 'MIA', 2026)).toBe('DET -7.5 / MIA +7.5');
     expect(getJackWeek9HomeSpread(10, 'JAX', 'TEN', 2026)).toBeNull();
     expect(getJackWeek8HomeSpread(10, 'BUF', 'NYJ', 2026)).toBeNull();
   });

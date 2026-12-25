@@ -111,27 +111,26 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                   : 'hover:border-slate-700'
               }`}
             >
-              <div className="flex items-center justify-between w-full min-w-0">
+              <div className="flex items-center justify-between w-full min-w-0 gap-1">
                 <div className="flex items-center space-x-1.5 min-w-0">
                   <TeamLogo abbr={g.awayTeam} size="xs" />
-                  <span>{g.awayTeam}</span>
+                  <span className="whitespace-nowrap">{g.awayTeam}</span>
                 </div>
-                {awaySelected && (
+                {awaySelected && !(isFinal && (awayIsWin || awayIsLoss)) && (
                   <div className="shrink-0">
-                    {isFinal ? (
-                      awayIsWin ? (
-                        <span className="text-xs text-emerald-400 font-bold whitespace-nowrap">✔ WIN (+1)</span>
-                      ) : awayIsLoss ? (
-                        <span className="text-xs text-rose-400 font-bold whitespace-nowrap">✘ LOSS</span>
-                      ) : (
-                        <span className={`ml-2 font-bold ${awayIsCyan ? 'text-slate-950' : 'text-slate-100'}`}>✓</span>
-                      )
-                    ) : (
-                      <span className={`ml-2 font-bold ${awayIsCyan ? 'text-slate-950' : 'text-slate-100'}`}>✓</span>
-                    )}
+                    <span className={`font-bold ${awayIsCyan ? 'text-slate-950' : 'text-slate-100'}`}>✓</span>
                   </div>
                 )}
               </div>
+              {awaySelected && isFinal && (awayIsWin || awayIsLoss) && (
+                <div className="mt-0.5 w-full text-left" data-testid="away-final-result">
+                  {awayIsWin ? (
+                    <span className="block text-xs text-emerald-400 font-bold leading-tight whitespace-nowrap">✔ WIN (+1)</span>
+                  ) : (
+                    <span className="block text-xs text-rose-400 font-bold leading-tight whitespace-nowrap">✘ LOSS</span>
+                  )}
+                </div>
+              )}
               <div className="flex items-center space-x-1 whitespace-nowrap mt-0.5">
                 <span className={`text-xs uppercase tracking-wider ${awayIsCyan ? 'text-slate-950 font-black' : 'text-slate-300 font-bold'}`}>
                   AWAY
@@ -209,27 +208,26 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                   : 'hover:border-slate-700'
               }`}
             >
-              <div className="flex items-center justify-between w-full min-w-0">
+              <div className="flex items-center justify-between w-full min-w-0 gap-1">
                 <div className="flex items-center space-x-1.5 min-w-0">
                   <TeamLogo abbr={g.homeTeam} size="xs" />
-                  <span>{g.homeTeam}</span>
+                  <span className="whitespace-nowrap">{g.homeTeam}</span>
                 </div>
-                {homeSelected && (
+                {homeSelected && !(isFinal && (homeIsWin || homeIsLoss)) && (
                   <div className="shrink-0">
-                    {isFinal ? (
-                      homeIsWin ? (
-                        <span className="text-xs text-emerald-400 font-bold whitespace-nowrap">✔ WIN (+1)</span>
-                      ) : homeIsLoss ? (
-                        <span className="text-xs text-rose-400 font-bold whitespace-nowrap">✘ LOSS</span>
-                      ) : (
-                        <span className="ml-2 font-bold text-white">✓</span>
-                      )
-                    ) : (
-                      <span className="ml-2 font-bold text-white">✓</span>
-                    )}
+                    <span className="font-bold text-white">✓</span>
                   </div>
                 )}
               </div>
+              {homeSelected && isFinal && (homeIsWin || homeIsLoss) && (
+                <div className="mt-0.5 w-full text-left" data-testid="home-final-result">
+                  {homeIsWin ? (
+                    <span className="block text-xs text-emerald-400 font-bold leading-tight whitespace-nowrap">✔ WIN (+1)</span>
+                  ) : (
+                    <span className="block text-xs text-rose-400 font-bold leading-tight whitespace-nowrap">✘ LOSS</span>
+                  )}
+                </div>
+              )}
               <div className="flex items-center space-x-1 whitespace-nowrap mt-0.5">
                 <span className={`text-xs uppercase tracking-wider ${homeIsPurple ? 'text-white font-bold' : 'text-slate-300 font-bold'}`}>
                   HOME

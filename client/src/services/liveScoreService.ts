@@ -108,6 +108,16 @@ function normalizeSpreadTeamCode(code: string): string {
   return value === 'JAC' ? 'JAX' : value === 'WSH' ? 'WAS' : value;
 }
 
+function formatSpreadValue(spread: number): string {
+  return spread > 0 ? `+${spread}` : `${spread}`;
+}
+
+function formatAwayHomeSpreadLine(awayCode: string, homeCode: string, homeSpread: number): string {
+  const away = normalizeSpreadTeamCode(awayCode);
+  const home = normalizeSpreadTeamCode(homeCode);
+  return `${away} ${formatSpreadValue(-homeSpread)} / ${home} ${formatSpreadValue(homeSpread)}`;
+}
+
 export function getJackWeek8HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
   if (weekNumber !== 8 || seasonYear !== 2026) return null;
   return WEEK_8_HOME_SPREADS[`${normalizeSpreadTeamCode(awayCode)}@${normalizeSpreadTeamCode(homeCode)}`] ?? null;
@@ -121,11 +131,7 @@ export function getJackWeek9HomeSpread(weekNumber: number, awayCode: string, hom
 export function getJackWeek9SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek9HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek10HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -136,11 +142,7 @@ export function getJackWeek10HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek10SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek10HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek11HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -151,11 +153,7 @@ export function getJackWeek11HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek11SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek11HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek12HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -166,11 +164,7 @@ export function getJackWeek12HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek12SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek12HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek13HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -181,11 +175,7 @@ export function getJackWeek13HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek13SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek13HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek14HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -196,11 +186,7 @@ export function getJackWeek14HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek14SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek14HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek15HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -211,11 +197,7 @@ export function getJackWeek15HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek15SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek15HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackWeek16HomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
@@ -226,11 +208,7 @@ export function getJackWeek16HomeSpread(weekNumber: number, awayCode: string, ho
 export function getJackWeek16SpreadLine(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): string | null {
   const homeSpread = getJackWeek16HomeSpread(weekNumber, awayCode, homeCode, seasonYear);
   if (homeSpread === null) return null;
-  const home = normalizeSpreadTeamCode(homeCode);
-  const away = normalizeSpreadTeamCode(awayCode);
-  return homeSpread > 0
-    ? `${home} +${homeSpread} / ${away} -${homeSpread}`
-    : `${away} +${-homeSpread} / ${home} ${homeSpread}`;
+  return formatAwayHomeSpreadLine(awayCode, homeCode, homeSpread);
 }
 
 export function getJackApprovedHomeSpread(weekNumber: number, awayCode: string, homeCode: string, seasonYear: number): number | null {
