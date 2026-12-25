@@ -5,6 +5,7 @@ import { NFL_TEAMS } from '../../utils/teamAssets';
 import { Lock } from 'lucide-react';
 import { isKickoffLocked } from '../../services/lockEnforcementService';
 import { formatAttributedSpread, areTeamIdentitiesEquivalent, normalizeTeamIdentity } from '../../services/dependableInfoService';
+import { resolveFinalPickOutcome } from './finalPickOutcome';
 
 export interface SwipeMatchup {
   id: string;
@@ -510,23 +511,27 @@ const SwipeCardItem: React.FC<{
   );
   const isCardLocked = isKickoffPassed;
 
-  const winningTeam =
-    isFinal && matchup.homeScore != null && matchup.awayScore != null
-      ? matchup.homeScore > matchup.awayScore
-        ? matchup.homeTeam
-        : matchup.awayScore > matchup.homeScore
-        ? matchup.awayTeam
-        : null
-      : null;
-
   const awaySelected = areTeamIdentitiesEquivalent(matchup.selectedTeam, matchup.awayTeam);
   const homeSelected = areTeamIdentitiesEquivalent(matchup.selectedTeam, matchup.homeTeam);
 
-  const awayIsWin = isFinal && awaySelected && areTeamIdentitiesEquivalent(winningTeam, matchup.awayTeam);
-  const awayIsLoss = isFinal && awaySelected && winningTeam !== null && !areTeamIdentitiesEquivalent(winningTeam, matchup.awayTeam);
+  const selectedOutcome = resolveFinalPickOutcome({
+    isFinal,
+    selectedTeam: matchup.selectedTeam,
+    homeTeam: matchup.homeTeam,
+    awayTeam: matchup.awayTeam,
+    homeScore: matchup.homeScore,
+    awayScore: matchup.awayScore,
+    spread: matchup.spread,
+    favoriteLine: matchup.favoriteLine,
+  });
 
-  const homeIsWin = isFinal && homeSelected && areTeamIdentitiesEquivalent(winningTeam, matchup.homeTeam);
-  const homeIsLoss = isFinal && homeSelected && winningTeam !== null && !areTeamIdentitiesEquivalent(winningTeam, matchup.homeTeam);
+  const awayIsWin = isFinal && awaySelected && selectedOutcome === 'WIN';
+  const awayIsLoss = isFinal && awaySelected && selectedOutcome === 'LOSS';
+  const awayIsPush = isFinal && awaySelected && selectedOutcome === 'PUSH';
+
+  const homeIsWin = isFinal && homeSelected && selectedOutcome === 'WIN';
+  const homeIsLoss = isFinal && homeSelected && selectedOutcome === 'LOSS';
+  const homeIsPush = isFinal && homeSelected && selectedOutcome === 'PUSH';
 
   const intelOpacity = useTransform(y, [40, 110], [0, 1]);
 
@@ -649,6 +654,8 @@ const SwipeCardItem: React.FC<{
                   ? 'border-emerald-500 ring-2 ring-emerald-500/50'
                   : awayIsLoss
                   ? 'border-rose-500 ring-2 ring-rose-500/50'
+                  : awayIsPush
+                  ? 'border-amber-500 ring-2 ring-amber-500/50'
                   : 'border-cyan-400 ring-2 ring-cyan-500/40'
                 : 'border-cyan-400 ring-2 ring-cyan-500/40'
               : 'border-slate-700/80'
@@ -667,6 +674,10 @@ const SwipeCardItem: React.FC<{
               ) : awayIsLoss ? (
                 <div className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black">
                   ✘ LOSS
+                </div>
+              ) : awayIsPush ? (
+                <div className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black">
+                  PUSH (+0.5)
                 </div>
               ) : (
                 <div className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 text-xs font-black">
@@ -707,6 +718,8 @@ const SwipeCardItem: React.FC<{
                   ? 'border-emerald-500 ring-2 ring-emerald-500/50'
                   : homeIsLoss
                   ? 'border-rose-500 ring-2 ring-rose-500/50'
+                  : homeIsPush
+                  ? 'border-amber-500 ring-2 ring-amber-500/50'
                   : 'border-indigo-400 ring-2 ring-indigo-500/40'
                 : 'border-indigo-400 ring-2 ring-indigo-500/40'
               : 'border-slate-700/80'
@@ -725,6 +738,10 @@ const SwipeCardItem: React.FC<{
               ) : homeIsLoss ? (
                 <div className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-black">
                   ✘ LOSS
+                </div>
+              ) : homeIsPush ? (
+                <div className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black">
+                  PUSH (+0.5)
                 </div>
               ) : (
                 <div className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 text-xs font-black">
@@ -760,17 +777,25 @@ const SwipeCardItem: React.FC<{
       {isFinal ? (
         <div className="my-1">
           {matchup.selectedTeam ? (
-            winningTeam === matchup.selectedTeam ? (
+            selectedOutcome === 'WIN' ? (
               <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-sm font-semibold">
                 <span>RESULT: <strong className="text-emerald-400">WIN (+1)</strong> ({matchup.selectedTeam})</span>
               </div>
-            ) : winningTeam !== null ? (
+            ) : selectedOutcome === 'LOSS' ? (
               <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-300 text-sm font-semibold">
                 <span>RESULT: <strong className="text-rose-400">LOSS</strong> ({matchup.selectedTeam})</span>
               </div>
-            ) : (
+            ) : selectedOutcome === 'PUSH' ? (
+              <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-amber-950/80 border border-amber-500/50 text-amber-300 text-sm font-semibold">
+                <span>RESULT: <strong className="text-amber-400">PUSH (+0.5)</strong> ({matchup.selectedTeam})</span>
+              </div>
+            ) : selectedOutcome === 'TIE' ? (
               <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-zinc-800/80 border border-zinc-700 text-zinc-300 text-sm font-semibold">
                 <span>RESULT: FINAL TIE ({matchup.selectedTeam})</span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-zinc-800/80 border border-zinc-700 text-zinc-300 text-sm font-semibold">
+                <span>RESULT: FINAL ({matchup.selectedTeam})</span>
               </div>
             )
           ) : (
