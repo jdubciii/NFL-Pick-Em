@@ -1,6 +1,7 @@
 import React from 'react';
 import { TeamLogo } from '../common/TeamLogo';
 import { areTeamIdentitiesEquivalent } from '../../services/dependableInfoService';
+import { resolveFinalPickOutcome } from './finalPickOutcome';
 
 export interface CompactGameRow {
   gameId: string;
@@ -41,24 +42,41 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
         const isFinal = g.gameStatus === 'FINAL';
         const isLive = g.gameStatus === 'LIVE';
 
-        // Winner determination for final games
-        const winningTeam =
-          isFinal && g.homeScore != null && g.awayScore != null
-            ? g.homeScore > g.awayScore
-              ? g.homeTeam
-              : g.awayScore > g.homeScore
-              ? g.awayTeam
-              : null
-            : null;
-
         const awaySelected = areTeamIdentitiesEquivalent(selected, g.awayTeam);
         const homeSelected = areTeamIdentitiesEquivalent(selected, g.homeTeam);
 
-        const awayIsWin = isFinal && awaySelected && areTeamIdentitiesEquivalent(winningTeam, g.awayTeam);
-        const awayIsLoss = isFinal && awaySelected && winningTeam !== null && !areTeamIdentitiesEquivalent(winningTeam, g.awayTeam);
+        const awayOutcome = awaySelected
+          ? resolveFinalPickOutcome({
+              isFinal,
+              selectedTeam: selected,
+              homeTeam: g.homeTeam,
+              awayTeam: g.awayTeam,
+              homeScore: g.homeScore,
+              awayScore: g.awayScore,
+              spread: g.spread,
+              favoriteLine: g.favoriteLine,
+            })
+          : 'UNKNOWN';
+        const homeOutcome = homeSelected
+          ? resolveFinalPickOutcome({
+              isFinal,
+              selectedTeam: selected,
+              homeTeam: g.homeTeam,
+              awayTeam: g.awayTeam,
+              homeScore: g.homeScore,
+              awayScore: g.awayScore,
+              spread: g.spread,
+              favoriteLine: g.favoriteLine,
+            })
+          : 'UNKNOWN';
 
-        const homeIsWin = isFinal && homeSelected && areTeamIdentitiesEquivalent(winningTeam, g.homeTeam);
-        const homeIsLoss = isFinal && homeSelected && winningTeam !== null && !areTeamIdentitiesEquivalent(winningTeam, g.homeTeam);
+        const awayIsWin = isFinal && awaySelected && awayOutcome === 'WIN';
+        const awayIsLoss = isFinal && awaySelected && awayOutcome === 'LOSS';
+        const awayIsPush = isFinal && awaySelected && awayOutcome === 'PUSH';
+
+        const homeIsWin = isFinal && homeSelected && homeOutcome === 'WIN';
+        const homeIsLoss = isFinal && homeSelected && homeOutcome === 'LOSS';
+        const homeIsPush = isFinal && homeSelected && homeOutcome === 'PUSH';
 
         const handleAwayClick = () => {
           if (g.isLocked) {
@@ -80,8 +98,8 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
           }
         };
 
-        const awayIsCyan = awaySelected && (!isFinal || (!awayIsWin && !awayIsLoss));
-        const homeIsPurple = homeSelected && (!isFinal || (!homeIsWin && !homeIsLoss));
+        const awayIsCyan = awaySelected && (!isFinal || (!awayIsWin && !awayIsLoss && !awayIsPush));
+        const homeIsPurple = homeSelected && (!isFinal || (!homeIsWin && !homeIsLoss && !homeIsPush));
 
         return (
           <div
@@ -100,6 +118,8 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                       ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-500/20 ring-1 ring-emerald-500/50'
                       : awayIsLoss
                       ? 'bg-rose-950/80 border-rose-500 text-rose-300 shadow-md shadow-rose-500/20 ring-1 ring-rose-500/50'
+                      : awayIsPush
+                      ? 'bg-amber-950/80 border-amber-500 text-amber-300 shadow-md shadow-amber-500/20 ring-1 ring-amber-500/50'
                       : 'bg-cyan-500 border-cyan-400 text-slate-950 shadow-md shadow-cyan-500/20 ring-1 ring-cyan-400'
                     : 'bg-cyan-500 border-cyan-400 text-slate-950 shadow-md shadow-cyan-500/20 ring-1 ring-cyan-400'
                   : 'bg-slate-950/80 border-slate-800 text-white'
@@ -116,18 +136,20 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                   <TeamLogo abbr={g.awayTeam} size="xs" />
                   <span className="whitespace-nowrap">{g.awayTeam}</span>
                 </div>
-                {awaySelected && !(isFinal && (awayIsWin || awayIsLoss)) && (
+                {awaySelected && !(isFinal && (awayIsWin || awayIsLoss || awayIsPush)) && (
                   <div className="shrink-0">
                     <span className={`font-bold ${awayIsCyan ? 'text-slate-950' : 'text-slate-100'}`}>✓</span>
                   </div>
                 )}
               </div>
-              {awaySelected && isFinal && (awayIsWin || awayIsLoss) && (
+              {awaySelected && isFinal && (awayIsWin || awayIsLoss || awayIsPush) && (
                 <div className="mt-0.5 w-full text-left" data-testid="away-final-result">
                   {awayIsWin ? (
                     <span className="block text-xs text-emerald-400 font-bold leading-tight whitespace-nowrap">✔ WIN (+1)</span>
-                  ) : (
+                  ) : awayIsLoss ? (
                     <span className="block text-xs text-rose-400 font-bold leading-tight whitespace-nowrap">✘ LOSS</span>
+                  ) : (
+                    <span className="block text-xs text-amber-400 font-bold leading-tight whitespace-nowrap">PUSH (+0.5)</span>
                   )}
                 </div>
               )}
@@ -197,6 +219,8 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                       ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-500/20 ring-1 ring-emerald-500/50'
                       : homeIsLoss
                       ? 'bg-rose-950/80 border-rose-500 text-rose-300 shadow-md shadow-rose-500/20 ring-1 ring-rose-500/50'
+                      : homeIsPush
+                      ? 'bg-amber-950/80 border-amber-500 text-amber-300 shadow-md shadow-amber-500/20 ring-1 ring-amber-500/50'
                       : 'bg-purple-600 border-purple-500 text-white shadow-md shadow-purple-500/20 ring-1 ring-purple-400'
                     : 'bg-purple-600 border-purple-500 text-white shadow-md shadow-purple-500/20 ring-1 ring-purple-400'
                   : 'bg-slate-950/80 border-slate-800 text-white'
@@ -213,18 +237,20 @@ export const CompactPicksList: React.FC<CompactPicksListProps> = ({
                   <TeamLogo abbr={g.homeTeam} size="xs" />
                   <span className="whitespace-nowrap">{g.homeTeam}</span>
                 </div>
-                {homeSelected && !(isFinal && (homeIsWin || homeIsLoss)) && (
+                {homeSelected && !(isFinal && (homeIsWin || homeIsLoss || homeIsPush)) && (
                   <div className="shrink-0">
                     <span className="font-bold text-white">✓</span>
                   </div>
                 )}
               </div>
-              {homeSelected && isFinal && (homeIsWin || homeIsLoss) && (
+              {homeSelected && isFinal && (homeIsWin || homeIsLoss || homeIsPush) && (
                 <div className="mt-0.5 w-full text-left" data-testid="home-final-result">
                   {homeIsWin ? (
                     <span className="block text-xs text-emerald-400 font-bold leading-tight whitespace-nowrap">✔ WIN (+1)</span>
-                  ) : (
+                  ) : homeIsLoss ? (
                     <span className="block text-xs text-rose-400 font-bold leading-tight whitespace-nowrap">✘ LOSS</span>
+                  ) : (
+                    <span className="block text-xs text-amber-400 font-bold leading-tight whitespace-nowrap">PUSH (+0.5)</span>
                   )}
                 </div>
               )}
