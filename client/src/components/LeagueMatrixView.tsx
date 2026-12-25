@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { scopedExpressFetch } from '../lib/apiClient';
 import { supabase } from '../lib/supabase';
-import { fetchLiveNFLScores, getJackWeek9SpreadLine } from '../services/liveScoreService';
+import { fetchLiveNFLScores, getJackApprovedSpreadLine } from '../services/liveScoreService';
 import { resolveAuthoritativeSlate } from '../services/authoritativeSlateClientService';
 import {
   Grid,
@@ -189,7 +189,7 @@ export const LeagueMatrixView: React.FC<LeagueMatrixViewProps> = ({ hideHeader =
         gameId: game.game_id,
         awayTeam: game.away_team_id,
         homeTeam: game.home_team_id,
-        spreadLine: getJackWeek9SpreadLine(Number(selectedWeek), game.away_team_id, game.home_team_id, new Date(game.kickoff_time).getUTCFullYear()),
+        spreadLine: getJackApprovedSpreadLine(Number(selectedWeek), game.away_team_id, game.home_team_id, new Date(game.kickoff_time).getUTCFullYear()),
         kickoffUtc: game.kickoff_time,
         status: (game.status as any) || 'SCHEDULED',
         liveTelemetry:
@@ -873,7 +873,7 @@ export const LeagueMatrixView: React.FC<LeagueMatrixViewProps> = ({ hideHeader =
                   matrixData.rows.map((game, rowIdx) => {
                   const isFinal = game.status === 'FINAL';
                   const isInProgress = game.status === 'IN_PROGRESS';
-                  const spreadLine = getJackWeek9SpreadLine(Number(selectedWeek), game.away_team_id, game.home_team_id, new Date(game.kickoff_time).getUTCFullYear());
+                  const spreadLine = getJackApprovedSpreadLine(Number(selectedWeek), game.away_team_id, game.home_team_id, new Date(game.kickoff_time).getUTCFullYear());
 
                   return (
                     <tr
