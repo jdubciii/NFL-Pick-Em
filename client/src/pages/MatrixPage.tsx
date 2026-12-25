@@ -25,7 +25,7 @@ import { getCurrentNFLWeek } from '../services/nflCalendarService';
 import { fetchLiveNFLScores, getJackApprovedSpreadLine, LiveGame } from '../services/liveScoreService';
 import { resolveAuthoritativeSlate } from '../services/authoritativeSlateClientService';
 import { fetchScopedSlateProjection, type ScopedSlateResolution } from '../services/scopedSlateService';
-import { resolveEffectiveScoredSlateGames } from '../services/weeklyStandingsFinalityService';
+import { resolveHeaderSummarySlateGames } from '../services/weeklyStandingsFinalityService';
 import { classifyPickDistributionBadge } from '../services/dependableInfoService';
 import {
   executeExplicitReactionOperation,
@@ -348,7 +348,7 @@ export const MatrixPage: React.FC = () => {
   }), [activePoolId, selectedWeek, slateResolution]);
 
   const slateResolutionResult = useMemo(() => {
-    return resolveEffectiveScoredSlateGames(slateGames, acceptedEventIds, slateScope, slateResolution);
+    return resolveHeaderSummarySlateGames(slateGames, acceptedEventIds, slateScope, slateResolution);
   }, [slateGames, acceptedEventIds, slateScope, slateResolution]);
 
   const isScoredSlateVerified = slateResolutionResult.isVerified;

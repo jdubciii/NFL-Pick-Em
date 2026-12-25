@@ -21,7 +21,7 @@ import {
   saveScopedSlateRevisionCache,
 } from '../services/authoritativeSlateClientService';
 import { fetchScopedSlateProjection, type ScopedSlateResolution } from '../services/scopedSlateService';
-import { resolveEffectiveScoredSlateGames } from '../services/weeklyStandingsFinalityService';
+import { resolveHeaderSummarySlateGames } from '../services/weeklyStandingsFinalityService';
 import type { MatrixResponsePayload } from './LeagueMatrixView';
 import { AppHeader } from './common/AppHeader';
 import { EmptyStateWireframe } from './common/EmptyStateWireframe';
@@ -516,7 +516,7 @@ export const WeeklyPicks: React.FC = () => {
       homeScore: g.homeScore ?? undefined,
       awayScore: g.awayScore ?? undefined,
     }));
-    return resolveEffectiveScoredSlateGames(slateGamesForScope, acceptedEventIds, slateScope, slateResolution);
+    return resolveHeaderSummarySlateGames(slateGamesForScope, acceptedEventIds, slateScope, slateResolution);
   }, [games, acceptedEventIds, slateScope, slateResolution]);
 
   const isScoredSlateVerified = slateResolutionResult.isVerified;

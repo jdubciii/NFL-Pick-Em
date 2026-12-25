@@ -135,6 +135,88 @@ export function resolveEffectiveScoredSlateGames(
   return { isVerified: true, effectiveGames: scoredSlateGames, status: 'VERIFIED' };
 }
 
+/**
+ * Checks whether a kickoff timestamp falls inside the league's default
+ * Thursday–Sunday 11:00 AM America/Phoenix window (used only for the
+ * PICKS OPEN header summary when no custom slate config exists).
+ * Returns null if the timestamp is missing or invalid so callers fail closed.
+ */
+export function isKickoffInPhoenixLeagueWindow(rawKickoff: unknown): boolean | null {
+  if (rawKickoff === null || rawKickoff === undefined || rawKickoff === '') return null;
+  const date = rawKickoff instanceof Date ? rawKickoff : new Date(rawKickoff as string | number);
+  const ms = date.getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Phoenix',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+
+  const weekday = parts.find((p) => p.type === 'weekday')?.value;
+  const hourStr = parts.find((p) => p.type === 'hour')?.value;
+  const minuteStr = parts.find((p) => p.type === 'minute')?.value;
+  if (!weekday || hourStr === undefined || minuteStr === undefined) return null;
+
+  const hour = Number(hourStr);
+  const minute = Number(minuteStr);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+
+  if (weekday === 'Thu' || weekday === 'Fri' || weekday === 'Sat') return true;
+  if (weekday === 'Sun') return hour < 11 || (hour === 11 && minute === 0);
+  return false;
+}
+
+/**
+ * Selects the games to count in the PICKS OPEN header summary (Matrix & WeeklyPicks).
+ * - VALID_CONFIG: keeps the custom configured event IDs as-is (overrides league window).
+ * - VERIFIED_NO_CUSTOM_CONFIG: selects games kicking off Thu/Fri/Sat or Sun <= 11:00 AM America/Phoenix.
+ * - Fails closed to UNAVAILABLE if kickoff data is missing/invalid or selection is empty/unverified.
+ */
+export function resolveHeaderSummarySlateGames(
+  games: readonly SlateGame[],
+  acceptedEventIds: readonly string[] | null | undefined,
+  slateScope: ScopedPoolSlateKey,
+  slateResolution?: ScopedPoolSlateResolutionResult | { status: string; [key: string]: any } | null,
+): ScopedSlateGameResolution {
+  const base = resolveEffectiveScoredSlateGames(games, acceptedEventIds, slateScope, slateResolution);
+  if (!base.isVerified) return base;
+
+  const resolution = slateResolution !== undefined
+    ? slateResolution
+    : (slateScope.projection ?? resolveScopedPoolSlateConfig(slateScope));
+
+  if (resolution?.status === 'VALID_CONFIG') {
+    return base;
+  }
+
+  if (resolution?.status === 'VERIFIED_NO_CUSTOM_CONFIG') {
+    const windowGames: SlateGame[] = [];
+    for (const game of base.effectiveGames as readonly any[]) {
+      const rawKickoff =
+        game?.canonical_kickoff_time ||
+        game?.canonicalKickoffTime ||
+        game?.kickoff_time ||
+        game?.kickoffTime;
+      const inWindow = isKickoffInPhoenixLeagueWindow(rawKickoff);
+      if (inWindow === null) {
+        return { isVerified: false, effectiveGames: [], status: 'UNAVAILABLE' };
+      }
+      if (inWindow) {
+        windowGames.push(game);
+      }
+    }
+    if (windowGames.length === 0) {
+      return { isVerified: false, effectiveGames: [], status: 'UNAVAILABLE' };
+    }
+    return { isVerified: true, effectiveGames: windowGames, status: 'VERIFIED' };
+  }
+
+  return { isVerified: false, effectiveGames: [], status: 'UNAVAILABLE' };
+}
+
 function validScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
