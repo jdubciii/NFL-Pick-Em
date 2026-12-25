@@ -24,6 +24,8 @@ import { evaluatePickVisibility } from '../services/openSlatePolicyService';
 import { getCurrentNFLWeek } from '../services/nflCalendarService';
 import { fetchLiveNFLScores, getJackApprovedSpreadLine, LiveGame } from '../services/liveScoreService';
 import { resolveAuthoritativeSlate } from '../services/authoritativeSlateClientService';
+import { fetchScopedSlateProjection, type ScopedSlateResolution } from '../services/scopedSlateService';
+import { resolveEffectiveScoredSlateGames } from '../services/weeklyStandingsFinalityService';
 import { classifyPickDistributionBadge } from '../services/dependableInfoService';
 import {
   executeExplicitReactionOperation,
@@ -47,6 +49,8 @@ export const MatrixPage: React.FC = () => {
   const [poolMembers, setPoolMembers] = useState<{ userId: string; userName: string; isAutopilot: boolean }[]>([]);
   const [poolPicks, setPoolPicks] = useState<UserSubmittedPick[]>([]);
   const [slateGames, setSlateGames] = useState<any[]>([]);
+  const [acceptedEventIds, setAcceptedEventIds] = useState<string[] | null>(null);
+  const [slateResolution, setSlateResolution] = useState<ScopedSlateResolution>({ status: 'LOADING' });
   const [gameReactions, setGameReactions] = useState<ReactionEntry[]>([]);
 
   const handleToggleGameReaction = (gameId: string, code: ReactionCode) => {
@@ -187,6 +191,8 @@ export const MatrixPage: React.FC = () => {
     setSlateLoadError(false);
     setLiveGames([]);
     setSlateGames([]);
+    setAcceptedEventIds(null);
+    setSlateResolution({ status: 'LOADING' });
     setPoolPicks([]);
 
     const loadData = async () => {
@@ -225,6 +231,16 @@ export const MatrixPage: React.FC = () => {
           setPoolMembers([{ userId: currentUserId, userName: `${currentUserName} (You)`, isAutopilot: false }]);
         }
 
+        // Fetch ACTIVE-member-guarded scoped slate projection (same pattern as RadarPage / WallOfShamePage)
+        const scopedResolution = await fetchScopedSlateProjection({
+          poolId: activePoolId,
+          season: 2026,
+          seasonType: 2,
+          weekNumber: selectedWeek,
+        });
+        if (!isMounted) return;
+        setSlateResolution(scopedResolution);
+
         // Authoritative slate resolution (no raw unverified fallback)
         const resolution = await resolveAuthoritativeSlate({
           supabase,
@@ -233,9 +249,14 @@ export const MatrixPage: React.FC = () => {
           seasonType: 2,
           weekNumber: selectedWeek,
           liveScores: liveData,
+          projection: scopedResolution,
         });
 
         if (!isMounted) return;
+
+        if (resolution.manifest?.accepted_at && Array.isArray(resolution.manifest.event_ids)) {
+          setAcceptedEventIds(resolution.manifest.event_ids.map(String));
+        }
 
         if (resolution.source === 'FAILED_CLOSED') {
           setSlateGames([]);
@@ -318,9 +339,28 @@ export const MatrixPage: React.FC = () => {
   const isPastWeek = selectedWeek < currentNFLWeek;
   const isCurrentOrFutureWeek = selectedWeek >= currentNFLWeek;
 
+  const slateScope = useMemo(() => ({
+    poolId: activePoolId,
+    season: 2026,
+    seasonType: 2,
+    weekNumber: selectedWeek,
+    projection: slateResolution,
+  }), [activePoolId, selectedWeek, slateResolution]);
+
+  const slateResolutionResult = useMemo(() => {
+    return resolveEffectiveScoredSlateGames(slateGames, acceptedEventIds, slateScope, slateResolution);
+  }, [slateGames, acceptedEventIds, slateScope, slateResolution]);
+
+  const isScoredSlateVerified = slateResolutionResult.isVerified;
+
   const slateSummary = useMemo(() => {
-    return evaluateSlateLockSummary(slateGames, liveGames, poolOffset, clockNow);
-  }, [slateGames, liveGames, poolOffset, clockNow]);
+    return evaluateSlateLockSummary(
+      isScoredSlateVerified ? slateResolutionResult.effectiveGames : [],
+      liveGames,
+      poolOffset,
+      clockNow
+    );
+  }, [isScoredSlateVerified, slateResolutionResult.effectiveGames, liveGames, poolOffset, clockNow]);
 
   const liveOrFinalWithScoresState = useMemo(() => {
     let anyInProgress = false;
@@ -367,17 +407,9 @@ export const MatrixPage: React.FC = () => {
 
   const headerPhase = isSyncing
     ? 'SYNCING'
-    : liveOrFinalWithScoresState.hasLiveOrFinalWithScores
-      ? (!hasLoadError && slateSummary.total > 0 && matrixPhase !== 'Status unavailable'
-          ? matrixPhase
-          : liveOrFinalWithScoresState.anyInProgress
-            ? 'Games live'
-            : liveOrFinalWithScoresState.allFinalWithScores
-              ? 'All games final'
-              : 'Week in progress')
-      : hasLoadError
-        ? 'STATUS_UNAVAILABLE'
-        : matrixPhase;
+    : (hasLoadError || !isScoredSlateVerified || slateSummary.total === 0)
+      ? 'STATUS_UNAVAILABLE'
+      : matrixPhase;
 
   const shouldShowLeverage = hasLoadError || poolPicks.length === 0 || allGamesUpcoming;
 
@@ -488,13 +520,13 @@ export const MatrixPage: React.FC = () => {
                 SYNCING
               </div>
             </div>
-          ) : (hasLoadError || slateSummary.total === 0) && !liveOrFinalWithScoresState.hasLiveOrFinalWithScores ? (
+          ) : (hasLoadError || !isScoredSlateVerified || slateSummary.total === 0) ? (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-800 bg-zinc-900 text-zinc-500">
                 UNAVAILABLE
               </div>
             </div>
-          ) : slateSummary.allGamesFinal || (liveOrFinalWithScoresState.allFinalWithScores && (hasLoadError || slateSummary.total === 0)) ? (
+          ) : slateSummary.allGamesFinal ? (
             <div className="flex items-center gap-1.5">
               <div className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-zinc-700 bg-zinc-800 text-zinc-400">
                 WEEK {selectedWeek} FINAL

@@ -9,8 +9,8 @@ import {
 import { getApprovedHomeSpreadForWrapUp } from '../src/services/wrapUpEngine';
 
 const approved = [
-  { id: 'wk16-hou-phi', away: 'HOU', home: 'PHI', homeSpread: 7.5, line: 'PHI +7.5 / HOU -7.5' },
-  { id: 'wk16-cin-ind', away: 'CIN', home: 'IND', homeSpread: 7.5, line: 'IND +7.5 / CIN -7.5' },
+  { id: 'wk16-hou-phi', away: 'HOU', home: 'PHI', homeSpread: 7.5, line: 'HOU -7.5 / PHI +7.5' },
+  { id: 'wk16-cin-ind', away: 'CIN', home: 'IND', homeSpread: 7.5, line: 'CIN -7.5 / IND +7.5' },
   { id: 'wk16-was-min', away: 'WAS', home: 'MIN', homeSpread: -7.5, line: 'WAS +7.5 / MIN -7.5' },
   { id: 'wk16-ari-no', away: 'ARI', home: 'NO', homeSpread: -6.5, line: 'ARI +6.5 / NO -6.5' },
 ];

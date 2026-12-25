@@ -20,6 +20,8 @@ import {
   getHighestCachedSlateRevision,
   saveScopedSlateRevisionCache,
 } from '../services/authoritativeSlateClientService';
+import { fetchScopedSlateProjection, type ScopedSlateResolution } from '../services/scopedSlateService';
+import { resolveEffectiveScoredSlateGames } from '../services/weeklyStandingsFinalityService';
 import type { MatrixResponsePayload } from './LeagueMatrixView';
 import { AppHeader } from './common/AppHeader';
 import { EmptyStateWireframe } from './common/EmptyStateWireframe';
@@ -106,6 +108,8 @@ export const WeeklyPicks: React.FC = () => {
 
   const [games, setGames] = useState<GameItem[]>([]);
   const [liveScores, setLiveScores] = useState<LiveGame[]>([]);
+  const [acceptedEventIds, setAcceptedEventIds] = useState<string[] | null>(null);
+  const [slateResolution, setSlateResolution] = useState<ScopedSlateResolution>({ status: 'LOADING' });
   const [pool, setPool] = useState<PoolInfo | null>(DEFAULT_POOL);
   const [matrixData, setMatrixData] = useState<MatrixResponsePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -277,6 +281,8 @@ export const WeeklyPicks: React.FC = () => {
 
   const fetchGames = useCallback(async () => {
     setLoading(true);
+    setAcceptedEventIds(null);
+    setSlateResolution({ status: 'LOADING' });
 
     // 1. Rehydrate initial cached state if available for instant render
     // Use exact delimited scope and find highest cached revision (no w7 matching w17 prefix bug)
@@ -302,6 +308,15 @@ export const WeeklyPicks: React.FC = () => {
         setLiveScores([]);
       }
 
+      // Fetch ACTIVE-member-guarded scoped slate projection (same pattern as RadarPage / WallOfShamePage)
+      const scopedResolution = await fetchScopedSlateProjection({
+        poolId: activePoolId,
+        season: 2026,
+        seasonType: 2,
+        weekNumber: selectedWeek,
+      });
+      setSlateResolution(scopedResolution);
+
       // 2. Authoritative Persisted Fetch using shared production resolver
       const resolution = await resolveAuthoritativeSlate({
         supabase,
@@ -310,7 +325,12 @@ export const WeeklyPicks: React.FC = () => {
         seasonType: 2,
         weekNumber: selectedWeek,
         liveScores: fetchedScores,
+        projection: scopedResolution,
       });
+
+      if (resolution.manifest?.accepted_at && Array.isArray(resolution.manifest.event_ids)) {
+        setAcceptedEventIds(resolution.manifest.event_ids.map(String));
+      }
 
       if (resolution.source === 'FAILED_CLOSED' || resolution.games.length === 0) {
         // Honest empty slate when unimported or manifest missing/errored
@@ -479,15 +499,37 @@ export const WeeklyPicks: React.FC = () => {
 
   const isGameKickoffLocked = (g: GameItem) => isGameLocked(g);
 
+  const slateScope = React.useMemo(() => ({
+    poolId: activePoolId,
+    season: 2026,
+    seasonType: 2,
+    weekNumber: selectedWeek,
+    projection: slateResolution,
+  }), [activePoolId, selectedWeek, slateResolution]);
+
+  const slateResolutionResult = React.useMemo(() => {
+    const slateGamesForScope = games.map((g) => ({
+      ...g,
+      homeTeam: g.homeTeamId,
+      awayTeam: g.awayTeamId,
+      spread: g.spread ?? undefined,
+      homeScore: g.homeScore ?? undefined,
+      awayScore: g.awayScore ?? undefined,
+    }));
+    return resolveEffectiveScoredSlateGames(slateGamesForScope, acceptedEventIds, slateScope, slateResolution);
+  }, [games, acceptedEventIds, slateScope, slateResolution]);
+
+  const isScoredSlateVerified = slateResolutionResult.isVerified;
+
   const slateSummary = evaluateSlateLockSummary(
-    games,
+    isScoredSlateVerified ? slateResolutionResult.effectiveGames : [],
     liveScores,
     isSettingsReady ? poolSettingsState.offset : NaN,
     now
   );
   const allLocked = slateSummary.allGamesLocked;
   const lockedCount = slateSummary.lockedCount;
-  const openCount = isSettingsReady ? slateSummary.openCount : 0;
+  const openCount = isSettingsReady && isScoredSlateVerified ? slateSummary.openCount : 0;
   const allCompleted = slateSummary.allGamesFinal;
   const anyLive = slateSummary.anyGameLive;
   const anyStartedOrFinal = slateSummary.anyStartedOrFinal;
@@ -501,7 +543,7 @@ export const WeeklyPicks: React.FC = () => {
     phaseLabel = 'SYNCING';
     lockBadgeText = 'SYNCING';
     isBadgeOpen = false;
-  } else if (isSettingsError) {
+  } else if (isSettingsError || !isScoredSlateVerified) {
     phaseLabel = 'Status unavailable';
     lockBadgeText = 'UNAVAILABLE';
     isBadgeOpen = false;

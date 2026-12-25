@@ -8,9 +8,9 @@ import {
 } from '../client/src/services/liveScoreService';
 
 const approved = [
-  { id: '401873037', away: 'JAX', home: 'BAL', homeSpread: 10.5, line: 'BAL +10.5 / JAX -10.5' },
+  { id: '401873037', away: 'JAX', home: 'BAL', homeSpread: 10.5, line: 'JAX -10.5 / BAL +10.5' },
   { id: '401873045', away: 'NYJ', home: 'KC', homeSpread: -10.5, line: 'NYJ +10.5 / KC -10.5' },
-  { id: '401873042', away: 'DET', home: 'MIA', homeSpread: 7.5, line: 'MIA +7.5 / DET -7.5' },
+  { id: '401873042', away: 'DET', home: 'MIA', homeSpread: 7.5, line: 'DET -7.5 / MIA +7.5' },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
